@@ -1,10 +1,10 @@
 # Problem 3: Adversarial Market-Making Agent
 
-**Candidate Name:** VISHVA T 
+**Candidate Name:** VISHVA T
 
-**Institution & Roll Identifier:** COLLEGE OF ENGINEERING GUINDY | 2023103081
+**Institution & Roll Identifier:** COLLEGE OF ENGINEERING GUINDY   |  2023103081
 
-**GitHub Repository Link:** https://github.com/vishvat1505/yubi3081
+**GitHub Repository Link:**  [https://github.com/vishvat1505/yubi3081](https://github.com/vishvat1505/yubi3081)
 
 **Target Commit Hash:** ce869542fba4871aa1bb90525ef1255d44c4ffaa
 
@@ -14,21 +14,29 @@ Market makers earn spread but suffer adverse selection and inventory risk. The a
 
 ## 2. Solution Approach
 
-User steps:
+User steps: run `make run`, or `docker build -t market-maker .` then `docker run --rm -p 127.0.0.1:8000:8000 market-maker`; open http://localhost:8000; switch strategies (section 3). `make evaluate` reproduces section 6; `make check` verifies.
 
-1. Run `make run`, or `docker build -t market-maker .` then `docker run --rm -p 127.0.0.1:8000:8000 market-maker`.
-
-2. Open http://localhost:8000: the system has trained the model, simulated, compared strategies and benchmarked.
-
-3. Rerun scenarios or upload CSV data.
-
-4. `make evaluate` reproduces section 6; `make check` verifies; `make status-csv` creates status examples.
-
-Trade-offs: modular monolith (deterministic); logistic regression over reinforcement learning (interpretable); standard-library dashboard (two runtime dependencies).
+Trade-offs: deterministic monolith; interpretable logistic regression over reinforcement learning; standard-library dashboard.
 
 ## 3. User Interface
 
-Seven sections: summary, market, decisions with reasons, graphs, risk, trade history, final report. Agent status is QUOTING, STALE or HALTED. It reads only engine output.
+Seven dashboard sections read only engine output.
+
+### Reviewer guide: switching strategies and statuses
+
+Strategies: `fixed` (constant spread), `inventory` (inventory skew), `avellaneda` (Avellaneda–Stoikov), `adaptive` (default; toxicity-aware).
+
+Set **Data source**, **Strategy**, **Scenario**, **Seed 42**, then **Run simulation**. CSV inputs are in `data/status_examples/` (recreate: `make status-csv`).
+
+| Upload CSV | Strategy | Scenario | Expected |
+| - | - | - | - |
+| `input_normal.csv` | adaptive | normal | QUOTING |
+| `input_normal.csv` | adaptive | data\_failure | STALE rows in decisions; 78 stale steps |
+| `input_crash.csv` | fixed, inventory or avellaneda | normal | HALTED (kill switch) |
+| `input_crash.csv` | adaptive | normal | No halt; stays QUOTING |
+
+
+The status card shows only the final step.
 
 ## 4. Architecture & Technical Approach
 
@@ -36,7 +44,7 @@ Reservation price r = fair − (q/lot)·γσ²τ. Half-spread = \[γσ²τ + (2/
 
 Toxicity: P(mid moves ≥3 ticks against a side within 5 steps), one L2 logistic regression with mirrored features, fitted by Newton's method.
 
-Structures: price-level deques with a sorted price list (price-time priority); dictionaries for order and execution-ID lookup; integer ticks and micro-tick cash; O(1) rolling variance.
+Structures: price-level deques (price-time priority), dictionaries for order and execution IDs, integer money, O(1) rolling variance.
 
 ## 5. Invariants, Concurrency & Edge Conditions
 
@@ -48,7 +56,7 @@ Structures: price-level deques with a sorted price list (price-time priority); d
 
 - No quotes on stale data or after a kill-switch trip; sent bid \< ask.
 
-Single-threaded engine with a fixed event order; parallelism only across independent sessions. Tests cover Hypothesis-randomised seeds, limits, cancel latency and duplicate rates; informed flow, shocks, thin books, one-sided pressure; lost, duplicate, reordered and crossed data; extreme jumps; malformed uploads.
+Single-threaded fixed event order; parallel only across sessions. Tests cover randomised limits, latency and duplicates; adversarial flow, shocks, thin books; faulty data; malformed uploads.
 
 ## 6. Empirical Benchmarks
 
@@ -71,25 +79,25 @@ Mean net P&L ± 95% CI:
 | Volatility shock | 242±36 | **270±33** | 226±9 | 126±4 |
 
 
-Adaptive is **not** uniformly better: it gives up P&L in calm, shock, inventory and execution scenarios by quoting defensively.
+Adaptive is **not** uniformly better: defensive quoting costs P&L in calm, shock, inventory and execution scenarios.
 
 Classifier, held-out seeds: ROC-AUC 0.784 (rule 0.751), Brier 0.133 (rule 0.151, constant 0.178). At threshold 0.7: precision 0.85, recall 0.17. Calibration is weaker at the extremes.
 
-Ablation (adaptive P&L, logistic / rule / none): normal 96/122/165; toxic 737/785/43; combined 595/510/103. The toxicity signal matters under toxic flow, but logistic beats the simple rule only in the combined case, despite better classification scores.
+Ablation (adaptive P&L, logistic / rule / none): normal 96/122/165; toxic 737/785/43; combined 595/510/103. Logistic beats the rule only in the combined case.
 
-This maker-friendly simulator does not predict real profitability.
+This maker-friendly simulator does not predict real profits.
 
 ## 7. Trade-offs & Scalability
 
-Full history is retained, so memory grows linearly. Most step time is simulating background liquidity. Cyclic garbage collection is paused in the loop. At 10× scale: stream records to disk, keep running aggregates, maintain per-level totals, shard by instrument with one writer each, and port the book to Rust only if profiling justifies it. The kill switch does not flatten inventory; exposure is enforced at order entry only. No walk-forward parameter optimisation or live-agent tournament adapter exists.
+Memory grows linearly with history. Cyclic garbage collection is paused in the loop. At 10×: stream records, keep running aggregates and level totals, shard by instrument, and consider Rust only after profiling. The kill switch does not flatten inventory; exposure is enforced at order entry only. No walk-forward parameter optimisation or live-agent tournament adapter exists.
 
 ## 8. AI Assistance Audit Log
 
 Tool: Anthropic Claude (Claude Code) generated code, tests and documentation.
 
-1. **Optimistic fill bias.** Generated code rejected new background orders that crossed a stale agent quote, shielding the agent from being picked off. Fix: they now trade against it.
+1. **Optimistic fill bias.** Generated code rejected orders crossing stale agent quotes, preventing pick-offs. They now trade.
 
-2. **Event-order bug from that fix.** Pick-off fills were applied after cancel acknowledgements, so a fill hit a cancelled order. The overfill invariant raised; fill reports are now applied first.
+2. **Event-order bug from that fix.** Pick-off fills arrived after cancel acknowledgements; the overfill invariant raised. Fills now apply first.
 
 3. **Latency spikes.** The 1M-step run showed a 2.1 s maximum decision latency. Cyclic GC over retained history was the suspected cause; pausing it cut the maximum to 76 ms.
 
