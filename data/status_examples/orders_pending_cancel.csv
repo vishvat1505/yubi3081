@@ -1,0 +1,8 @@
+run,input_file,strategy,scenario,timestamp,order_id,side,price,quantity,filled,status,reject_reason
+execution,input_normal.csv,adaptive,combined,09:39:57,MM0000770,BUY,99.7,10,0,PENDING_CANCEL,
+execution,input_normal.csv,adaptive,combined,09:39:57,MM0000771,SELL,99.79,9,0,PENDING_CANCEL,
+execution,input_normal.csv,adaptive,combined,09:39:58,MM0000772,BUY,99.69,10,0,PENDING_CANCEL,
+generated,(generated),adaptive,combined,10:19:57,MM0004764,BUY,104.65,10,0,PENDING_CANCEL,
+generated,(generated),adaptive,combined,10:19:57,MM0004765,SELL,104.76,6,0,PENDING_CANCEL,
+generated,(generated),adaptive,combined,10:19:58,MM0004766,BUY,104.64,10,0,PENDING_CANCEL,
+generated,(generated),adaptive,combined,10:19:58,MM0004767,SELL,104.75,6,0,PENDING_CANCEL,

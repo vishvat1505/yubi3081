@@ -1,0 +1,8 @@
+run,input_file,strategy,scenario,timestamp,order_id,side,price,quantity,filled,status,reject_reason
+generated,(generated),adaptive,combined,09:50:14,MM0001879,SELL,103.78,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,09:51:36,MM0002025,BUY,104.14,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,09:52:45,MM0002137,BUY,103.53,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,09:53:01,MM0002166,BUY,104.03,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,09:53:02,MM0002168,BUY,104.14,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,09:59:10,MM0002782,BUY,103.42,10,0,REJECTED,post_only_cross
+generated,(generated),adaptive,combined,10:07:06,MM0003553,BUY,102.86,10,0,REJECTED,post_only_cross

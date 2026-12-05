@@ -1,0 +1,8 @@
+run,input_file,strategy,scenario,timestamp,order_id,side,price,quantity,filled,status,reject_reason
+quoting,input_normal.csv,adaptive,normal,09:39:57,MM0000899,BUY,99.69,10,0,OPEN,
+quoting,input_normal.csv,adaptive,normal,09:39:59,MM0000901,SELL,99.78,9,0,OPEN,
+stale,input_normal.csv,adaptive,data_failure,09:39:59,MM0000743,BUY,99.69,10,0,OPEN,
+stale,input_normal.csv,adaptive,data_failure,09:39:59,MM0000744,SELL,99.79,9,0,OPEN,
+execution,input_normal.csv,adaptive,combined,09:39:59,MM0000773,BUY,99.68,10,0,OPEN,
+execution,input_normal.csv,adaptive,combined,09:39:59,MM0000774,SELL,99.78,10,0,OPEN,
+generated,(generated),adaptive,combined,10:19:59,MM0004769,SELL,104.77,6,0,OPEN,

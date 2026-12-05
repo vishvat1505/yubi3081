@@ -1,0 +1,2 @@
+run,input_file,strategy,scenario,timestamp,order_id,side,price,quantity,filled,status,reject_reason
+generated,(generated),adaptive,combined,10:19:59,MM0004768,BUY,104.66,10,2,PARTIALLY_FILLED,

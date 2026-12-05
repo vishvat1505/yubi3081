@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Market-Making Agent</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#17202a;--mute:#5d6d7e;--line:#dfe4ea;--a:#1f6feb;--b:#c2410c;--good:#15803d;--bad:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#0f141a;--card:#171e26;--ink:#e6edf3;--mute:#93a1b1;--line:#2b3641;--a:#6ea8fe;--b:#fb923c;--good:#4ade80;--bad:#f87171}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,sans-serif}
+main,header{max-width:1200px;margin:auto;padding:16px}h1{margin:0;font-size:22px}h2{font-size:17px;margin:28px 0 10px}h3{font-size:13px;margin:14px 0 6px}
+.sub{color:var(--mute)}.grid{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px;min-width:0}
+.card small{color:var(--mute);display:block}.card b{font-size:19px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.good{color:var(--good)}.bad{color:var(--bad)}
+.scroll{overflow:auto;max-height:360px;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:5px 9px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--card);color:var(--mute);font-weight:600}td.l,th.l{text-align:left}td.wrap{white-space:normal;min-width:380px;text-align:left}
+.charts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(min(100%,480px),1fr))}svg{width:100%;height:auto;display:block}svg text{fill:var(--mute);font-size:11px}
+form{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:12px}label{display:flex;flex-direction:column;font-size:12px;color:var(--mute)}
+select,input,button{font:inherit;padding:5px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink)}button{cursor:pointer;background:var(--a);color:#fff;border:0}
+a{color:var(--a)}input[type=file]{max-width:100%}label{max-width:100%;min-width:0}.sub{overflow-wrap:anywhere}nav a{margin-right:10px;display:inline-block}.charts>*,.grid>*{min-width:0}
+</style></head><body>
+<header><h1>Adversarial Market-Making Agent</h1>
+<div class="sub">Simulation only. Every number below is read from the engine's output files. <span id="src"></span></div>
+<form id="f">
+<label>Session<select id="view"><option value="sample">Sample CSV replay</option><option value="generated">Generated adversarial</option></select></label>
+<label>Data source<select id="source"><option value="generated">Generated</option><option value="upload">Upload CSV</option></select></label>
+<label>Scenario<select id="scenario"></select></label>
+<label>Strategy<select id="strategy"></select></label>
+<label>Seed<input id="seed" type="number" value="42" min="0" style="width:90px"></label>
+<label>Steps<input id="steps" type="number" value="3000" min="10" max="20000" style="width:90px"></label>
+<label>CSV file<input id="file" type="file" accept=".csv"></label>
+<button>Run simulation</button><span id="msg" class="sub"></span></form>
+<nav style="margin-top:10px"><a href="#s1">1 Summary</a><a href="#s2">2 Market</a><a href="#s3">3 Decisions</a><a href="#s4">4 Graphs</a><a href="#s5">5 Risk</a><a href="#s6">6 Trades</a><a href="#s7">7 Final report</a></nav>
+</header>
+<main>
+<h2 id="s1">1. Simulation Summary</h2><div class="grid" id="summary"></div>
+<h2 id="s2">2. Market Information</h2><div class="grid" id="market"></div>
+<h2 id="s3">3. Agent Decisions</h2><div class="grid" id="agent"></div>
+<h3>Why each quote was chosen (latest 200 steps, newest first)</h3><div class="scroll" id="decisions"></div>
+<h2 id="s4">4. Performance Graphs</h2><div class="charts" id="charts"></div>
+<h2 id="s5">5. Risk Monitoring</h2><div class="grid" id="risk"></div>
+<h2 id="s6">6. Trade Execution History</h2><div class="sub">Latest 200 fills, newest first. Full history: <span id="dl"></span></div><div class="scroll" id="trades"></div>
+<h2 id="s7">7. Final Performance Report</h2><div class="grid" id="report"></div>
+<h3>Strategy comparison (identical seeds and market paths; mean ± 95% CI) <span id="nseed" class="sub"></span></h3>
+<label style="max-width:220px">Scenario<select id="cmp"></select></label><div class="scroll" id="compare" style="margin-top:8px"></div>
+<div class="sub" id="paired"></div>
+<h3>Throughput and decision latency</h3><div class="scroll" id="bench"></div>
+<h3>Ablation: adaptive agent with logistic, rule-based or no toxicity signal</h3><div class="scroll" id="abl"></div>
+<h3>Toxicity model on held-out seeds</h3><div class="scroll" id="tox"></div>
+<p class="sub">Downloads: <a href="/files/comparison.csv">comparison.csv</a> · <a href="/files/comparison.json">comparison.json</a> · <a href="/files/benchmark.csv">benchmark.csv</a> · <a href="/files/toxicity_model.json">toxicity_model.json</a></p>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const n=(v,d=2)=>v===null||v===undefined?"n/a":Number(v).toLocaleString("en-US",{minimumFractionDigits:d,maximumFractionDigits:d});
+const pct=v=>v===null||v===undefined?"n/a":n(v*100)+"%";
+const cards=(id,list)=>$(id).innerHTML=list.map(([k,v,c])=>`<div class="card"><small>${esc(k)}</small><b class="${c||""}">${esc(v)}</b></div>`).join("");
+function table(id,cols,rows){$(id).innerHTML=rows.length?"<table><tr>"+cols.map(c=>`<th class="${c[2]||""}">${esc(c[0])}</th>`).join("")+"</tr>"+rows.map(r=>"<tr>"+cols.map(c=>`<td class="${c[2]||""}">${esc(c[1](r)??"—")}</td>`).join("")+"</tr>").join("")+"</table>":'<div style="padding:10px">No rows.</div>'}
+function chart(title,rows,lines){const W=560,H=190,L=58,R=8,T=8,B=20;const vals=lines.flatMap(l=>rows.map(r=>r[l[0]])).filter(v=>v!==null);let lo=Math.min(...vals),hi=Math.max(...vals);if(lo===hi){lo-=1;hi+=1}
+const x=i=>L+i/(Math.max(rows.length-1,1))*(W-L-R),y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+const sp=hi-lo,dg=sp<.001?6:sp<.05?4:sp<5?2:0;let s="";for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4;s+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)"/><text x="${L-5}" y="${y(v)+4}" text-anchor="end">${n(v,dg)}</text>`}
+for(const [k,,col] of lines){let d="",pen="M";rows.forEach((r,i)=>{if(r[k]===null){pen="M";return}d+=pen+x(i).toFixed(1)+" "+y(r[k]).toFixed(1);pen="L"});s+=`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.4"/>`}
+s+=`<text x="${L}" y="${H-5}">${esc(rows[0].timestamp)}</text><text x="${W-R}" y="${H-5}" text-anchor="end">${esc(rows.at(-1).timestamp)}</text>`;
+const vs=rows.map(r=>r[lines[0][0]]).filter(v=>v!==null);
+return `<div class="card"><h3 style="margin-top:0">${esc(title)}</h3><div class="sub">${lines.map(l=>`<span style="color:${l[2]}">■</span> ${esc(l[1])}`).join(" ")} · last ${n(vs.at(-1),Math.max(dg,2))} · min ${n(Math.min(...vs),Math.max(dg,2))} · max ${n(Math.max(...vs),Math.max(dg,2))}</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(title)}">${s}</svg></div>`}
+let data,custom;
+function render(){const p=$("view").value==="custom"?custom:data.sessions[$("view").value],s=p.summary,m=p.market||{},r=p.risk,d=p.decisions.at(-1),sign=v=>v>0?"good":v<0?"bad":"";
+const dir=$("view").value;$("src").textContent=`Showing: ${p.source}, strategy ${s.strategy}.`;
+cards("summary",[["Net P&L",n(s.net_pnl),sign(s.net_pnl)],["Total trades (fills)",n(s.total_trades,0)],["Final inventory",n(s.final_inventory,0)],["Final cash",n(s.final_cash)],["Steps",n(s.steps,0)],["Risk status",r.kill_state,r.kill_state==="ACTIVE"?"good":"bad"]]);
+cards("market",[["Market price (last)",n(m.price)],["Bid",n(m.bid)],["Ask",n(m.ask)],["Mid",n(m.mid)],["Bid volume",n(m.bid_volume,0)],["Ask volume",n(m.ask_volume,0)],["Total traded volume",n(m.total_trade_volume,0)],["Volatility (ticks/step)",n(m.volatility_ticks)],["As of",m.timestamp||"n/a"]]);
+cards("agent",d?[["Status",d.status],["Buy quote",n(d.buy_quote)],["Buy quantity",n(d.buy_quantity,0)],["Sell quote",n(d.sell_quote)],["Sell quantity",n(d.sell_quantity,0)],["Fair price",n(d.fair_price,4)],["Reservation price",n(d.reservation_price,4)],["Toxicity: price up",pct(d.p_up)],["Toxicity: price down",pct(d.p_down)]]:[]);
+table("decisions",[["Time",r=>r.timestamp,"l"],["Status",r=>r.status,"l"],["Buy",r=>r.buy_quote===null?null:n(r.buy_quote)],["Qty",r=>r.buy_quantity],["Sell",r=>r.sell_quote===null?null:n(r.sell_quote)],["Qty",r=>r.sell_quantity],["Fair",r=>r.fair_price===null?null:n(r.fair_price,4)],["Toxicity",r=>pct(Math.max(r.p_up,r.p_down))],["Explanation",r=>r.explanation,"wrap l"]],[...p.decisions].reverse());
+$("charts").innerHTML=chart("Price movement",p.series,[["mid","mid","var(--a)"]])+chart("Net P&L",p.series,[["net_pnl","P&L","var(--a)"]])+chart("Inventory",p.series,[["inventory","units","var(--a)"]])+chart("Order activity per interval",p.series,[["orders_sent","orders sent","var(--a)"],["fills","fills","var(--b)"]])+chart("Toxicity score (interval max)",p.series,[["toxicity","probability","var(--b)"]])+chart("Drawdown fraction",p.series,[["drawdown","drawdown","var(--b)"]]);
+const L=r.limits,sum=o=>Object.entries(o).map(([k,v])=>`${k}: ${v}`).join(", ")||"none";
+cards("risk",[["Inventory / limit",`${r.inventory} / ±${L.max_inventory}`],["Peak |inventory|",`${r.max_abs_inventory} / ${L.max_inventory}`,r.max_abs_inventory<=L.max_inventory?"good":"bad"],["Exposure / limit",`${n(r.exposure)} / ${n(L.max_exposure,0)}`],["Current drawdown",pct(r.drawdown)],["Max drawdown / limit",`${pct(r.max_drawdown)} / ${pct(L.max_drawdown)}`],["Loss kill limit",n(L.max_loss)],["Data age (steps)",`${r.data_age} (stale > ${L.stale_after})`,r.data_age>L.stale_after?"bad":"good"],["Stale steps",n(r.stale_steps,0)],["Rejected market data",sum(r.feed_rejected)],["Risk rejections",sum(r.risk_rejections)],["Duplicate fills ignored",n(r.duplicates_ignored,0)],["Kill switch",r.kill_state+(r.kill_reason?` — ${r.kill_reason}`:""),r.kill_state==="ACTIVE"?"good":"bad"]]);
+$("dl").innerHTML=["trades","orders","decisions","timeseries","summary"].map(f=>`<a href="/files/${dir}/${f}.csv">${f}.csv</a> <a href="/files/${dir}/${f}.json">json</a>`).join(" · ");
+table("trades",[["Timestamp",r=>r.timestamp,"l"],["Order ID",r=>r.order_id,"l"],["Exec ID",r=>r.exec_id,"l"],["Side",r=>r.side,"l"],["Price",r=>n(r.price)],["Quantity",r=>r.quantity],["Fill status",r=>r.order_status,"l"],["Inventory after",r=>r.inventory_after]],[...p.trades].reverse());
+const mk=Object.entries(s.markout).map(([h,v])=>[`Markout +${h} steps (per unit)`,n(v.mean_per_unit,4),sign(v.mean_per_unit)]);
+cards("report",[["Net P&L",n(s.net_pnl),sign(s.net_pnl)],["Gross P&L / fees",`${n(s.gross_pnl)} / ${n(s.fees,4)}`],["Sharpe (per bucket, not annualised)",n(s.sharpe,3)],["Maximum drawdown",`${n(s.max_drawdown_amount)} (${pct(s.max_drawdown)})`],["Fill ratio",pct(s.fill_ratio)],...mk,["Decision latency p50",n(p.latency.decision_p50_us,1)+" µs"],["Decision latency p99",n(p.latency.decision_p99_us,1)+" µs"],["Throughput",n(p.latency.steps_per_second,0)+" steps/s"]]);}
+function renderCompare(){const b=data.comparison[$("cmp").value];$("nseed").textContent=`${b.strategies.adaptive.net_pnl.n} seeds`;const ci=(m,d=2)=>m.mean===null?"n/a":n(m.mean,d)+(m.ci95===null?"":" ± "+n(m.ci95,d));
+const names={fixed:"Fixed spread (baseline)",inventory:"Inventory-aware",avellaneda:"Avellaneda–Stoikov",adaptive:"Adaptive toxicity-aware"};
+table("compare",[["Strategy",r=>names[r[0]],"l"],["Net P&L",r=>ci(r[1].net_pnl)],["Sharpe",r=>ci(r[1].sharpe,3)],["Max drawdown",r=>ci(r[1].max_drawdown_amount)],["Fill ratio",r=>ci(r[1].fill_ratio,3)],["Markout +5",r=>ci(r[1].markout_5,4)],["Trades",r=>ci(r[1].total_trades,0)],["Peak |inv|",r=>ci(r[1].max_abs_inventory,0)]],Object.entries(b.strategies));
+$("paired").textContent="Paired P&L difference, adaptive minus: "+Object.entries(b.adaptive_minus_pnl).map(([k,v])=>`${names[k]} ${ci(v)}${v.ci95!==null&&Math.abs(v.mean)<=v.ci95?" (not significant)":""}`).join("; ");}
+async function init(){const res=await fetch("/api/dashboard");data=await res.json();if(!res.ok){$("msg").textContent=data.error;return}
+const o=await(await fetch("/api/scenarios")).json(),opts=a=>a.map(v=>`<option>${esc(v)}</option>`).join("");$("scenario").innerHTML=opts(o.scenarios);$("strategy").innerHTML=opts(o.strategies);$("strategy").value=data.strategy_config.name;$("cmp").innerHTML=opts(Object.keys(data.comparison));
+render();renderCompare();
+table("bench",[["Steps",r=>n(r.steps,0)],["Seconds",r=>n(r.seconds)],["Steps/s",r=>n(r.steps_per_second,0)],["p50 µs",r=>n(r.decision_p50_us,1)],["p95 µs",r=>n(r.decision_p95_us,1)],["p99 µs",r=>n(r.decision_p99_us,1)]],data.benchmark.results);
+const ci=(m,d=2)=>m.mean===null?"n/a":n(m.mean,d)+(m.ci95===null?"":" ± "+n(m.ci95,d));
+table("abl",[["Scenario",r=>r[0],"l"],["Signal",r=>r[1],"l"],["Net P&L",r=>ci(r[2].net_pnl)],["Max drawdown",r=>ci(r[2].max_drawdown_amount)],["Markout +5",r=>ci(r[2].markout_5,4)]],Object.entries(data.ablation).flatMap(([s,b])=>Object.entries(b.variants).map(([v,m])=>[s,v,m])));
+const t=data.toxicity,rows=[];for(const key of ["logistic","rule_baseline"])for(const v of Object.values(t[key]))rows.push([key,v]);
+table("tox",[["Model",r=>r[0],"l"],["Threshold",r=>r[1].threshold],["Precision",r=>n(r[1].precision,3)],["Recall",r=>n(r[1].recall,3)],["F1",r=>n(r[1].f1,3)],["ROC-AUC",r=>n(r[1].roc_auc,3)],["Brier",r=>n(r[1].brier,4)],["Flagged",r=>pct(r[1].flagged_fraction)]],rows);}
+$("file").onchange=()=>{if($("file").files.length)$("source").value="upload"};
+$("view").onchange=render;$("cmp").onchange=renderCompare;
+$("f").onsubmit=async e=>{e.preventDefault();$("msg").textContent="Running…";try{const body={source:$("source").value,scenario:$("scenario").value,strategy:$("strategy").value,seed:+$("seed").value,steps:+$("steps").value};
+if(body.source==="upload"){const f=$("file").files[0];if(!f)throw new Error("Choose a CSV file first");body.csv=await f.text()}
+const res=await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}),j=await res.json();if(!res.ok)throw new Error(j.error);custom=j;if(!$("view").querySelector('[value="custom"]'))$("view").add(new Option("Your run","custom"));$("view").value="custom";render();$("msg").textContent="Done: "+j.source+", final status "+j.decisions.at(-1).status+"."}catch(x){$("msg").textContent=x.message}};
+init();
+</script></body></html>

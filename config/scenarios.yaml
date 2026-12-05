@@ -1,0 +1,9 @@
+# volatility: ticks/step std; informed/noise/momentum: arrival probability per step
+normal:             {volatility: 1.0, noise: 0.55, informed: 0.10, momentum: 0.08, depth: 40, drift: 0.0}
+volatility_shock:   {volatility: 1.0, noise: 0.55, informed: 0.15, momentum: 0.10, depth: 40, drift: 0.0, shock: true}
+toxic_flow:         {volatility: 1.2, noise: 0.35, informed: 0.55, momentum: 0.10, depth: 40, drift: 1.2}
+liquidity_shortage: {volatility: 1.3, noise: 0.30, informed: 0.15, momentum: 0.08, depth: 8,  drift: 0.0}
+inventory_stress:   {volatility: 1.0, noise: 0.80, informed: 0.10, momentum: 0.10, depth: 40, drift: 0.0, buy_bias: 0.08}
+data_failure:       {volatility: 1.0, noise: 0.55, informed: 0.15, momentum: 0.08, depth: 40, drift: 0.0, data_faults: true}
+execution_stress:   {volatility: 1.2, noise: 0.70, informed: 0.15, momentum: 0.10, depth: 20, drift: 0.0, cancel_latency: 2, duplicate_prob: 0.3}
+combined:           {volatility: 1.5, noise: 0.45, informed: 0.40, momentum: 0.15, depth: 15, drift: 1.0, shock: true, data_faults: true, cancel_latency: 2, duplicate_prob: 0.3}

@@ -1,0 +1,16 @@
+status,run,strategy,scenario,timestamp,buy_quote,buy_quantity,sell_quote,sell_quantity,explanation
+QUOTING,quoting,adaptive,normal,09:30:00,99.97,10,100.03,10,"fair = mid -0.0 (imbalance, toxicity); base half-spread 2.8 (vol 1.00); inventory +0 shifts reservation +0.0; toxicity widens bid +0.2, ask +0.2"
+QUOTING,quoting,adaptive,normal,09:30:01,99.98,10,100.06,8,"fair = mid +0.9 (imbalance, toxicity); base half-spread 2.8 (vol 1.00); inventory +0 shifts reservation +0.0; toxicity widens bid +0.1, ask +1.2"
+QUOTING,quoting,adaptive,normal,09:30:02,99.97,9,100.05,9,"fair = mid -0.1 (imbalance, toxicity); base half-spread 2.6 (vol 0.50); inventory +0 shifts reservation +0.0; toxicity widens bid +0.6, ask +0.5"
+QUOTING,quoting,adaptive,normal,09:30:03,99.96,9,100.04,9,"fair = mid -0.1 (imbalance, toxicity); base half-spread 2.7 (vol 0.82); inventory +0 shifts reservation +0.0; toxicity widens bid +0.6, ask +0.5"
+QUOTING,quoting,adaptive,normal,09:30:04,99.97,9,100.05,9,"fair = mid +0.1 (imbalance, toxicity); base half-spread 2.7 (vol 0.83); inventory +0 shifts reservation +0.0; toxicity widens bid +0.6, ask +0.8"
+STALE,stale,adaptive,data_failure,09:31:39,,0,,0,no fresh market data: quotes withdrawn
+STALE,stale,adaptive,data_failure,09:31:40,,0,,0,no fresh market data: quotes withdrawn
+STALE,stale,adaptive,data_failure,09:31:41,,0,,0,no fresh market data: quotes withdrawn
+STALE,stale,adaptive,data_failure,09:31:42,,0,,0,no fresh market data: quotes withdrawn
+STALE,stale,adaptive,data_failure,09:31:43,,0,,0,no fresh market data: quotes withdrawn
+HALTED,halted,fixed,normal,09:32:35,,0,,0,kill switch: loss from peak 503.12 breached limit
+HALTED,halted,fixed,normal,09:32:36,,0,,0,kill switch: loss from peak 503.12 breached limit
+HALTED,halted,fixed,normal,09:32:37,,0,,0,kill switch: loss from peak 503.12 breached limit
+HALTED,halted,fixed,normal,09:32:38,,0,,0,kill switch: loss from peak 503.12 breached limit
+HALTED,halted,fixed,normal,09:32:39,,0,,0,kill switch: loss from peak 503.12 breached limit

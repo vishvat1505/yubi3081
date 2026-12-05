@@ -1,0 +1,44 @@
+# Simulation-only configuration. No exchange connectivity exists in this project.
+simulation:
+  initial_balance: 100000      # currency units
+  initial_inventory: 0
+  duration: 3000               # simulation steps (1 step = 1 simulated second)
+  random_seed: 42
+  tick_size: 0.01
+  initial_price: 100.0
+  maker_fee_bps: 0.1
+
+risk:
+  max_inventory: 100
+  max_order_quantity: 10
+  max_exposure: 15000          # currency units, checked on projected inventory
+  max_drawdown: 0.05           # fraction of peak equity -> kill switch
+  max_loss: 500                # absolute loss from peak equity -> kill switch
+  stale_after: 3               # steps without a fresh valid snapshot
+  price_band: 0.05             # max distance of an order from last valid mid
+
+strategy:
+  name: adaptive               # fixed | inventory | avellaneda | adaptive
+  gamma: 0.1                   # risk aversion (per lot)
+  k: 0.35                      # order-arrival decay, per tick
+  horizon: 5                   # rolling inventory-risk horizon, steps
+  fixed_half_spread: 3         # ticks
+  inventory_skew: 6            # ticks of skew at max inventory
+  toxicity_threshold: 0.7      # withdraw the exposed side at or above this probability
+  toxicity_widen: 6            # ticks added to a side at probability 1
+  toxicity_shift: 4            # ticks of fair-value shift per unit (p_up - p_down)
+  obi_weight: 0.5              # fair-value tilt, ticks per unit order-book imbalance
+  vol_weight: 0.5              # ticks of half-spread per tick of volatility
+
+toxicity:
+  horizon: 5                   # label horizon, steps
+  threshold_ticks: 3           # adverse move that counts as toxic
+  train_seeds: [1001, 1002, 1003, 1004]
+  test_seeds: [2001, 2002]
+  train_steps: 3000
+
+evaluation:
+  seeds: [11, 12, 13, 14, 15, 16, 17, 18]   # never used for training
+  markout_horizons: [1, 5, 20]
+  return_bucket: 20            # steps per Sharpe return sample
+  benchmark_sizes: [1000, 10000, 100000]
